@@ -60,7 +60,7 @@ void OISRateHelper::initializeDates() {
 
     Calendar paymentCalendar = paymentCalendar_.empty() ? overnightIndex_->fixingCalendar() : paymentCalendar_;
     Calendar fixedCalendar = fixedCalendar_.empty() ? overnightIndex_->fixingCalendar() : fixedCalendar_;
-    Calendar overnightCalendar = overnightCalendar_.empty() ? overnightIndex_->fixingCalendar() : paymentCalendar_;
+    Calendar overnightCalendar = overnightCalendar_.empty() ? overnightIndex_->fixingCalendar() : overnightCalendar_;
 
     swap_ = MakeOIS(swapTenor_, overnightIndex_, quote().empty() || !quote()->isValid() ? 0.0 : quote()->value())
                 .withSettlementDays(settlementDays_)
