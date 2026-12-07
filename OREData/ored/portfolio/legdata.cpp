@@ -90,6 +90,7 @@
 #include <ql/errors.hpp>
 #include <ql/experimental/coupons/digitalcmsspreadcoupon.hpp>
 #include <ql/experimental/coupons/strippedcapflooredcoupon.hpp>
+#include <ql/time/daycounters/actualactual.hpp>
 #include <ql/utilities/vectors.hpp>
 
 #include <boost/algorithm/string.hpp>
@@ -1276,6 +1277,22 @@ Leg makeFixedLeg(const LegData& data, const QuantLib::Date& openEndDateReplaceme
 
     // set day counter
     DayCounter dc = parseDayCounter(data.dayCounter());
+    if (dc == ActualActual(ActualActual::ISMA)) {
+        if (schedule.hasTenor() && schedule.hasRule()) {
+            Schedule ismaNotionalPeriods = MakeSchedule()
+                                               .from(schedule.startDate())
+                                               .to(schedule.endDate())
+                                               .withTenor(schedule.tenor())
+                                               .withRule(schedule.rule())
+                                               .endOfMonth(schedule.endOfMonth())
+                                               .withFirstDate(schedule.firstDate())
+                                               .withNextToLastDate(schedule.nextToLastDate());
+            dc = ActualActual(ActualActual::ISMA, ismaNotionalPeriods);
+        } else {
+             WLOG("Schedule for leg with ISMA day count does not have tenor, first date and next to last date. "
+                  "Falling back to using simplified calculation for ISMA periods, which may lead to incorrect results.");
+        }
+    }
 
     // build standard schedules (for non-strict notional dates)
 
@@ -1384,6 +1401,12 @@ Leg makeZCFixedLeg(const LegData& data, const QuantLib::Date& openEndDateReplace
         cpnDates.push_back(scheduleDates[i + 1]);
         Date paymentDate = !paymentDates.empty() ? paymentDates[i] :
             paymentCalendar.advance(scheduleDates[i + 1], pmtLagPeriod, paymentConvention);
+
+        if (numDates == 2) {
+            Schedule compoundingSchedule =
+                MakeSchedule().from(scheduleDates.front()).to(scheduleDates.back()).withTenor(schedule.tenor()).backwards();
+            cpnDates = compoundingSchedule.dates();
+        }
         leg.push_back(ext::make_shared<ZeroFixedCoupon>(paymentDate, currentNotional, currentRate,
             dc, cpnDates, comp, zcFixedLegData->subtractNotional()));
     }
@@ -3190,7 +3213,7 @@ Real currentNotional(const Leg& leg) {
     
     for (auto cf : leg) {
         QuantLib::ext::shared_ptr<Coupon> coupon = QuantLib::ext::dynamic_pointer_cast<QuantLib::Coupon>(cf);
-        if ((coupon) && coupon->accrualEndDate() > today) {
+        if ((coupon) && (coupon->accrualEndDate() > today || coupon->date() > today)) {
             return coupon->nominal();
         }
     }

@@ -252,12 +252,24 @@ QuantLib::ext::shared_ptr<QuantExt::FxIndex> buildFxIndex(const string& fxIndex,
                         xccyYieldCurve(market, domestic, configuration));
 }
 
+<<<<<<< HEAD
 namespace {
 
 tuple<string, string, string> parseFxIndexOrPair(const string& indexOrPair) {
     if (isFxIndex(indexOrPair)) {
         auto fxIndex = parseFxIndex(indexOrPair);
         return { fxIndex->sourceCurrency().code(), fxIndex->targetCurrency().code(), fxIndex->familyName() };
+=======
+std::tuple<Natural, Calendar, BusinessDayConvention, Calendar> getFxIndexConventions(const string& index) {
+    // can take an fx index or ccy pair e.g. EURUSD
+    string ccy1, ccy2;
+    string fixingSource;
+    if (isFxIndex(index)) {
+        auto ind = parseFxIndex(index);
+        ccy1 = ind->sourceCurrency().code();
+        ccy2 = ind->targetCurrency().code();
+        fixingSource = ind->familyName();
+>>>>>>> 17-development
     } else {
         QL_REQUIRE(indexOrPair.size() == 6, "parseFxIndexOrPair: index must be an FXIndex of form FX-ECB-EUR-USD, "
             "or a currency pair e.g. EURUSD but got '" + indexOrPair + "'");
@@ -310,8 +322,13 @@ ext::shared_ptr<FXConvention> getFxConvention(const string& indexOrPair) {
         return ext::make_shared<FXConvention>(convName, sd, sourceCcy, targetCcy, "1");
     }
 
+<<<<<<< HEAD
     // Repository of conventions.
     const auto& conventions = InstrumentConventions::instance().conventions();
+=======
+    if (ccy1 == ccy2)
+        return std::make_tuple(0, NullCalendar(), Unadjusted, NullCalendar());
+>>>>>>> 17-development
 
     // For brevity below.
     using ConvType = Convention::Type;
@@ -353,12 +370,35 @@ ext::shared_ptr<FXConvention> getFxConvention(const string& indexOrPair) {
             return convertToFxConvention(commFwdConv, sourceCcy, targetCcy);
         }
     }
+<<<<<<< HEAD
+=======
+    // then by currency pair and inverse currency pair (getFxConvention() handles both)
+    if (con == nullptr) {
+        try {
+            con = conventions->getFxConvention(ccy1, ccy2);
+        } catch (...) {
+        }
+    }
+    if (auto fxCon = QuantLib::ext::dynamic_pointer_cast<FXConvention>(con)) {
+        TLOG("getFxIndexConvention(" << index << "): " << fxCon->spotDays() << " / " << fxCon->advanceCalendar().name()
+                                     << " & " << fxCon->tradingCalendar()
+                                     << " from convention.");
+        return std::make_tuple(fxCon->spotDays(), fxCon->advanceCalendar(), fxCon->convention(),
+                               fxCon->tradingCalendar());
+    } else if (auto comCon = QuantLib::ext::dynamic_pointer_cast<CommodityForwardConvention>(con); comCon !=nullptr
+               && (isPseudoCurrency(ccy1) || isPseudoCurrency(ccy2))) {
+        TLOG("getFxIndexConvention(" << index << "): " << fxCon->spotDays() << " / " << fxCon->advanceCalendar().name()
+                                     << " from convention.");
+        return std::make_tuple(0, comCon->advanceCalendar(), comCon->bdc(), NullCalendar()); // TODO???
+    }
+>>>>>>> 17-development
 
     // If we haven't found anything yet, build up a default.
     vector<FXConvention::SettlementRule> rules;
     addToRules(rules, sourceCcy);
     addToRules(rules, targetCcy);
 
+<<<<<<< HEAD
     // Try to use the two currencies to create a joint settlement calendar. If it fails, use USD.
     string settleCalendar = "USD";
     string jointCalendar = sourceCcy + "," + targetCcy;
@@ -380,6 +420,20 @@ tuple<Natural, Calendar, BusinessDayConvention> getFxIndexConventions(const stri
         return { settleConv->maxLag(), settleConv->settlementCalendar(), fxConv->convention() };
     else
         return { fxConv->spotDays(), fxConv->advanceCalendar(), fxConv->convention()};
+=======
+    try {
+	    Calendar cal = parseCalendar(ccy1 + "," + ccy2);
+        WLOG("getFxIndexConvention(" << index << "): 2 (default) / " << cal.name()
+                                     << " (from ccys), no convention found.");
+        return std::make_tuple(2, cal, Following, NullCalendar());
+    } catch (const std::exception& e) {
+        ALOG("could not get fx index convention for '" << index << "': " << e.what() << ", continue with 'USD'");
+    }
+    WLOG("getFxIndexConvention(" << index
+                                 << "): 2 (default) / USD (default), no convention found, could not parse calendar '"
+                                 << (ccy1 + "," + ccy2) << "'");
+    return std::make_tuple(2, parseCalendar("USD"), Following, NullCalendar());
+>>>>>>> 17-development
 }
 
 std::pair<std::string, QuantLib::Period> splitCurveIdWithTenor(const std::string& creditCurveId) {

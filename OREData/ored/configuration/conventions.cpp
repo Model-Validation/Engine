@@ -43,6 +43,7 @@
 #include <ql/instruments/overnightindexfuture.hpp>
 #include <qle/indexes/bmaindexwrapper.hpp>
 #include <qle/indexes/commodityindex.hpp>
+#include <ql/time/calendars/unitedstates.hpp>
 
 using namespace QuantLib;
 using namespace std;
@@ -356,11 +357,11 @@ OisConvention::OisConvention(const string& id, const string& spotLag, const stri
                              const string& fixedDayCounter, const string& fixedCalendar, const string& paymentLag,
                              const string& eom, const string& fixedFrequency, const string& fixedConvention,
                              const string& fixedPaymentConvention, const string& rule, const string& paymentCal,
-                             const string& rateCutoff)
+                             const string& rateCutoff, const string& overnightCalendar)
     : Convention(id, Type::OIS), strSpotLag_(spotLag), strIndex_(index), strFixedDayCounter_(fixedDayCounter),
       strFixedCalendar_(fixedCalendar), strPaymentLag_(paymentLag), strEom_(eom), strFixedFrequency_(fixedFrequency),
       strFixedConvention_(fixedConvention), strFixedPaymentConvention_(fixedPaymentConvention), strRule_(rule),
-      strPaymentCal_(paymentCal), strRateCutoff_(rateCutoff) {
+      strPaymentCal_(paymentCal), strRateCutoff_(rateCutoff), strOvernightCalendar_(overnightCalendar) {
     build();
 }
 
@@ -378,6 +379,7 @@ void OisConvention::build() {
     rule_ = strRule_.empty() ? DateGeneration::Backward : parseDateGenerationRule(strRule_);
     paymentCal_ = strPaymentCal_.empty() ? Calendar() : parseCalendar(strPaymentCal_);
     rateCutoff_ = strRateCutoff_.empty() ? 0 : parseNatural(strRateCutoff_);
+    overnightCalendar_ = strOvernightCalendar_.empty() ? Calendar() : parseCalendar(strOvernightCalendar_);
 
 }
 
@@ -401,6 +403,7 @@ void OisConvention::fromXML(XMLNode* node) {
     strRule_ = XMLUtils::getChildValue(node, "Rule", false);
     strPaymentCal_ = XMLUtils::getChildValue(node, "PaymentCalendar", false);
     strRateCutoff_ = XMLUtils::getChildValue(node, "RateCutoff", false);
+    strOvernightCalendar_ = XMLUtils::getChildValue(node, "OvernightCalendar", false);
 
     build();
 }
@@ -430,6 +433,8 @@ XMLNode* OisConvention::toXML(XMLDocument& doc) const {
         XMLUtils::addChild(doc, node, "PaymentCalendar", strPaymentCal_);
     if (!strRateCutoff_.empty())
         XMLUtils::addChild(doc, node, "RateCutoff", strRateCutoff_);
+    if (!strOvernightCalendar_.empty())
+        XMLUtils::addChild(doc, node, "OvernightCalendar", strOvernightCalendar_);
 
     return node;
 }
@@ -1103,10 +1108,11 @@ void FXConvention::SettlementData::validate() {
 
 FXConvention::FXConvention(const string& id, const string& spotDays, const string& sourceCurrency,
                            const string& targetCurrency, const string& pointsFactor, const string& advanceCalendar,
-                           const string& spotRelative, const string& endOfMonth, const string& convention)
+                           const string& spotRelative, const string& endOfMonth, const string& convention,
+                           const string& tradingCalendar)
     : Convention(id, Type::FX), strSpotDays_(spotDays), strSourceCurrency_(sourceCurrency),
       strTargetCurrency_(targetCurrency), strPointsFactor_(pointsFactor), strAdvanceCalendar_(advanceCalendar),
-      strSpotRelative_(spotRelative), strEndOfMonth_(endOfMonth), strConvention_(convention) {
+      strSpotRelative_(spotRelative), strEndOfMonth_(endOfMonth), strConvention_(convention), strTradingCalendar_(tradingCalendar) {
     build();
 }
 
@@ -1136,6 +1142,8 @@ void FXConvention::buildLegacy() {
     spotRelative_ = strSpotRelative_.empty() ? true : parseBool(strSpotRelative_);
     endOfMonth_ = strEndOfMonth_.empty() ? false : parseBool(strEndOfMonth_);
     convention_ = strConvention_.empty() ? Following : parseBusinessDayConvention(strConvention_);
+    tradingCalendar_ =
+        strTradingCalendar_.empty() ? UnitedStates(UnitedStates::FederalReserve) : parseCalendar(strTradingCalendar_);
 }
 
 void FXConvention::buildWithSettlementData() {
@@ -1185,6 +1193,7 @@ void FXConvention::fromXML(XMLNode* node) {
     strSpotRelative_ = XMLUtils::getChildValue(node, "SpotRelative", false);
     strEndOfMonth_ = XMLUtils::getChildValue(node, "EOM", false);
     strConvention_ = XMLUtils::getChildValue(node, "Convention", false);
+    strTradingCalendar_ = XMLUtils::getChildValue(node, "TradingCalendar", false);
 
     if (auto n = XMLUtils::getChildNode(node, "SettlementData")) {
         // Using emplace() fails on clang due to bug: https://github.com/llvm/llvm-project/issues/50248
@@ -1214,6 +1223,8 @@ XMLNode* FXConvention::toXML(XMLDocument& doc) const {
         XMLUtils::addChild(doc, node, "EOM", strEndOfMonth_);
     if (!strConvention_.empty())
         XMLUtils::addChild(doc, node, "Convention", strConvention_);
+    if (!strTradingCalendar_.empty())
+        XMLUtils::addChild(doc, node, "TradingCalendar", strTradingCalendar_);
 
     if (settlementData_) {
         XMLNode* sdNode = settlementData_->toXML(doc);
@@ -1536,7 +1547,7 @@ XMLNode* CrossCcyFixFloatSwapConvention::toXML(XMLDocument& doc) const {
     if (!strRateCutoff_.empty())
         XMLUtils::addChild(doc, node, "RateCutoff", strRateCutoff_);
     if (!strIsAveraged_.empty())
-        XMLUtils::addChild(doc, node, "IsAveraged", strIsAveraged_);
+        XMLUtils::addChild(doc, node, "SpreadIsAveraged", strIsAveraged_);
     if (!strObservationShift_.empty())
         XMLUtils::addChild(doc, node, "ObservationShift", strObservationShift_);
 

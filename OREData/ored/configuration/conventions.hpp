@@ -440,7 +440,8 @@ public:
                   const string& fixedFrequency = "", const string& fixedConvention = "",
                   const string& fixedPaymentConvention = "", const string& rule = "",
                   const std::string& paymentCalendar = "",
-                  const std::string& rateCutoff = "");
+                  const std::string& rateCutoff = "",
+                  const std::string& overnightCalendar = "");
     //@}
 
     //! \name Inspectors
@@ -459,6 +460,7 @@ public:
     DateGeneration::Rule rule() const { return rule_; }
     QuantLib::Calendar paymentCalendar() const { return paymentCal_; }
     Natural rateCutoff() const { return rateCutoff_; }
+    const Calendar& overnightCalendar() const { return overnightCalendar_; }
     //@}
 
     //! \name Serialisation
@@ -480,6 +482,7 @@ private:
     DateGeneration::Rule rule_;
     QuantLib::Calendar paymentCal_;
     Natural rateCutoff_;
+    Calendar overnightCalendar_;
 
     // Strings to store the inputs
     string strSpotLag_;
@@ -494,6 +497,7 @@ private:
     string strRule_;
     std::string strPaymentCal_;
     string strRateCutoff_;
+    string strOvernightCalendar_;
 };
 
 //! Container for storing Ibor Index conventions
@@ -972,8 +976,13 @@ public:
     //! \deprecated Use the constructor taking SettlementData instead.
     [[deprecated("Use the constructor taking SettlementData instead")]]
     FXConvention(const string& id, const string& spotDays, const string& sourceCurrency, const string& targetCurrency,
+<<<<<<< HEAD
         const string& pointsFactor, const string& advanceCalendar = "", const string& spotRelative = "",
         const string& endOfMonth = "", const string& convention = "");
+=======
+                 const string& pointsFactor, const string& advanceCalendar = "", const string& spotRelative = "",
+                 const string& endOfMonth = "", const string& convention = "", const string& tradingCalendar = "");
+>>>>>>> 17-development
     //@}
 
     //! \name Inspectors
@@ -986,11 +995,15 @@ public:
     bool spotRelative() const { return spotRelative_; }
     bool endOfMonth() const { return endOfMonth_; }
     BusinessDayConvention convention() const { return convention_; }
+<<<<<<< HEAD
     const QuantLib::ext::optional<SettlementData>& settlementData() const { return settlementData_; }
     // Contains a `QuantExt::FxSettlementConvention` built from `SettlementData` if the `SettlementData` ctor is used.
     const QuantLib::ext::optional<QuantExt::FxSettlementConvention>& settlementConvention() const {
         return settlementConvention_;
     }
+=======
+    const Calendar& tradingCalendar() const { return tradingCalendar_; }
+>>>>>>> 17-development
     //@}
 
     //! \name Serialisation
@@ -1011,10 +1024,17 @@ private:
     Currency targetCurrency_;
     Real pointsFactor_ = 1.0;
     Calendar advanceCalendar_;
+<<<<<<< HEAD
     QuantLib::ext::optional<SettlementData> settlementData_;
     bool spotRelative_ = true;
     bool endOfMonth_ = true;
     BusinessDayConvention convention_ = ModifiedFollowing;
+=======
+    bool spotRelative_;
+    bool endOfMonth_;
+    BusinessDayConvention convention_;
+    Calendar tradingCalendar_;
+>>>>>>> 17-development
 
     // Strings to store the inputs
     string strSpotDays_;
@@ -1025,9 +1045,13 @@ private:
     string strSpotRelative_;
     string strEndOfMonth_;
     string strConvention_;
+<<<<<<< HEAD
 
     // Created if this convention is built using SettlementData.
     QuantLib::ext::optional<QuantExt::FxSettlementConvention> settlementConvention_;
+=======
+    string strTradingCalendar_;
+>>>>>>> 17-development
 };
 
 // Given an FXConvention instance and a `date`, return the short FX swap date periods.
