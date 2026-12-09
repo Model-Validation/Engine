@@ -38,18 +38,19 @@ namespace data {
 class Timer {
 
 public:
+    // min/max are parenthesised to avoid the windows.h macros (pulled in e.g. by Boost.Test on Windows)
     struct Statistics {
         unsigned long long totalTime = 0;
         unsigned long long maxTime = 0;
-        unsigned long long minTime = std::numeric_limits<unsigned long long>::max();
+        unsigned long long minTime = (std::numeric_limits<unsigned long long>::max)();
         QuantLib::Size count = 0;
 
         unsigned long long avgTime() const { return count > 0 ? totalTime / count : 0; }
 
         void add(const Statistics& stats) {
             totalTime += stats.totalTime;
-            maxTime = std::max(maxTime, stats.maxTime);
-            minTime = std::min(minTime, stats.minTime);
+            maxTime = (std::max)(maxTime, stats.maxTime);
+            minTime = (std::min)(minTime, stats.minTime);
             count += stats.count;
         }
     };
