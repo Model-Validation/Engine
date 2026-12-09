@@ -114,16 +114,11 @@ QuantLib::ext::shared_ptr<QuantExt::FxIndex> buildFxIndex(const string& fxIndex,
                                                   const QuantLib::ext::shared_ptr<Market>& market, const string& configuration,
                                                   bool useXbsCurves = false);
 
-<<<<<<< HEAD
 //! Get an FX convention given an FX index or an FX pair.
 QuantLib::ext::shared_ptr<FXConvention> getFxConvention(const string& indexOrPair);
 
 //! Get subset of details from an FX or commodity forward convention given an FX index or an FX pair.
 std::tuple<Natural, Calendar, BusinessDayConvention> getFxIndexConventions(const string& indexOrPair);
-=======
-/*! Fixing/settlement dates, fixing/advance calendar, business day convention for date adjustments, trading calendar */
-std::tuple<Natural, Calendar, BusinessDayConvention, Calendar> getFxIndexConventions(const string& index);
->>>>>>> 17-development
 
 std::pair<QuantLib::Month, QuantLib::Natural> getMonthYear(const std::string& expiry);
 

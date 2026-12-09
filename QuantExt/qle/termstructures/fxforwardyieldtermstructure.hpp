@@ -24,6 +24,9 @@
 #define quantext_fx_forward_yield_term_structure_hpp
 
 #include <qle/termstructures/pricetermstructureadapter.hpp>
+#include <qle/time/fxdategeneration.hpp>
+
+#include <ql/optional.hpp>
 
 namespace QuantExt {
 
@@ -58,11 +61,16 @@ class FxForwardYieldTermStructure : public QuantLib::YieldTermStructure {
 
 public:
     //! Construct with an explicit FX spot quote and spot date calculation data
-    FxForwardYieldTermStructure(const QuantLib::ext::shared_ptr<PriceTermStructure>& fxForwardCurve,
-                                const QuantLib::ext::shared_ptr<QuantLib::YieldTermStructure>& foreignDiscount,
-                                const QuantLib::Handle<QuantLib::Quote>& fxSpotQuote, bool invertedQuotation,
-                                const QuantLib::Calendar& advanceCalendar, const QuantLib::Calendar& tradingCalendar,
-                                QuantLib::Natural spotDays, QuantLib::BusinessDayConvention bdc);
+    /*! If \p settlementConvention is provided, it is used to determine the FX spot date from the reference date.
+        Otherwise, the legacy approach of advancing the adjusted reference date by \p spotDays business days on
+        \p advanceCalendar is used.
+    */
+    FxForwardYieldTermStructure(
+        const QuantLib::ext::shared_ptr<PriceTermStructure>& fxForwardCurve,
+        const QuantLib::ext::shared_ptr<QuantLib::YieldTermStructure>& foreignDiscount,
+        const QuantLib::Handle<QuantLib::Quote>& fxSpotQuote, bool invertedQuotation,
+        const QuantLib::Calendar& advanceCalendar, QuantLib::Natural spotDays,
+        QuantLib::ext::optional<FxSettlementConvention> settlementConvention = QuantLib::ext::nullopt);
 
     //! \name TermStructure interface
     //@{
@@ -78,9 +86,10 @@ public:
     const QuantLib::Handle<QuantLib::Quote>& fxSpotQuote() const;
     bool invertedQuotation() const;
     const QuantLib::Calendar& advanceCalendar() const;
-    const QuantLib::Calendar& tradingCalendar() const;
     QuantLib::Natural spotDays() const;
-    QuantLib::BusinessDayConvention businessDayConvention() const;
+    const QuantLib::ext::optional<FxSettlementConvention>& settlementConvention() const;
+    //! FX spot date relative to the reference date
+    QuantLib::Date spotDate() const;
     //@}
 protected:
     //! \name YieldTermStructure interface
@@ -93,9 +102,9 @@ private:
     QuantLib::ext::shared_ptr<QuantLib::YieldTermStructure> discount_;
     QuantLib::Handle<QuantLib::Quote> fxSpotQuote_;
     bool invertedQuotation_;
-    QuantLib::Calendar advanceCalendar_, tradingCalendar_;
+    QuantLib::Calendar advanceCalendar_;
     QuantLib::Natural spotDays_;
-    QuantLib::BusinessDayConvention bdc_;
+    QuantLib::ext::optional<FxSettlementConvention> settlementConvention_;
 };
 
 } // namespace QuantExt

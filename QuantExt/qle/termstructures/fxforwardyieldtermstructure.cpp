@@ -18,7 +18,6 @@
 
 #include <qle/termstructures/fxforwardyieldtermstructure.hpp>
 #include <qle/utilities/time.hpp>
-#include <ql/time/calendars/jointcalendar.hpp>
 
 using namespace std;
 using namespace QuantLib;
@@ -29,11 +28,11 @@ FxForwardYieldTermStructure::FxForwardYieldTermStructure(
     const QuantLib::ext::shared_ptr<PriceTermStructure>& fxForwardCurve,
     const QuantLib::ext::shared_ptr<QuantLib::YieldTermStructure>& foreignDiscount,
     const QuantLib::Handle<QuantLib::Quote>& fxSpotQuote, bool invertedQuotation,
-    const QuantLib::Calendar& advanceCalendar, const QuantLib::Calendar& tradingCaledar, QuantLib::Natural spotDays,
-    QuantLib::BusinessDayConvention bdc)
+    const QuantLib::Calendar& advanceCalendar, QuantLib::Natural spotDays,
+    QuantLib::ext::optional<FxSettlementConvention> settlementConvention)
     : priceCurve_(fxForwardCurve), discount_(foreignDiscount), fxSpotQuote_(fxSpotQuote),
-      invertedQuotation_(invertedQuotation), advanceCalendar_(advanceCalendar), tradingCalendar_(tradingCaledar),
-      spotDays_(spotDays), bdc_(bdc) {
+      invertedQuotation_(invertedQuotation), advanceCalendar_(advanceCalendar), spotDays_(spotDays),
+      settlementConvention_(std::move(settlementConvention)) {
     QL_REQUIRE(
         priceCurve_->referenceDate() == discount_->referenceDate(),
         "PriceTermStructureAdapter: The reference date of the discount curve and price curve should be the same");
@@ -71,11 +70,18 @@ bool FxForwardYieldTermStructure::invertedQuotation() const { return invertedQuo
 
 const QuantLib::Calendar& FxForwardYieldTermStructure::advanceCalendar() const { return advanceCalendar_; }
 
-const QuantLib::Calendar& FxForwardYieldTermStructure::tradingCalendar() const { return tradingCalendar_; }
-
 QuantLib::Natural FxForwardYieldTermStructure::spotDays() const { return spotDays_; }
 
-QuantLib::BusinessDayConvention FxForwardYieldTermStructure::businessDayConvention() const { return bdc_; }
+const QuantLib::ext::optional<FxSettlementConvention>& FxForwardYieldTermStructure::settlementConvention() const {
+    return settlementConvention_;
+}
+
+Date FxForwardYieldTermStructure::spotDate() const {
+    if (settlementConvention_)
+        return QuantExt::spotDate(*settlementConvention_, referenceDate());
+    // Same as the legacy spot date used to generate the FX swap dates when there is no settlement convention.
+    return advanceCalendar_.advance(advanceCalendar_.adjust(referenceDate()), spotDays_, Days);
+}
 
 DiscountFactor FxForwardYieldTermStructure::discountImpl(Time t) const {
     if (t == 0.0)
@@ -85,9 +91,8 @@ DiscountFactor FxForwardYieldTermStructure::discountImpl(Time t) const {
     Time tMin = priceCurve()->minTime();
     Time tMax = priceCurve()->maxTime();
 
-    Date spotDate = advanceCalendar().advance(referenceDate(), spotDays() * Days, businessDayConvention());
-    spotDate = JointCalendar(advanceCalendar(), tradingCalendar()).adjust(spotDate, businessDayConvention());
-    Time tSpot = timeFromReference(spotDate);
+    Date fxSpotDate = spotDate();
+    Time tSpot = timeFromReference(fxSpotDate);
 
     Real discountedSpotRate;
     if (tMin == 0) {
@@ -97,7 +102,7 @@ DiscountFactor FxForwardYieldTermStructure::discountImpl(Time t) const {
     } else {
         // In this case, tMin > tSpot, so we need to determine the zero rate between these two,
         // then use it to discount the spot price back to the reference date.
-        DiscountFactor foreignDfTSpot = discountCurve()->discount(spotDate, true);
+        DiscountFactor foreignDfTSpot = discountCurve()->discount(fxSpotDate, true);
         DiscountFactor foreignDfTMin = discountCurve()->discount(lowerDate(tMin, referenceDate(), dayCounter()), true);
         Real forwardPriceAtTMin = priceCurve()->price(tMin, false);
         Real fxSpot = fxSpotQuote()->value();

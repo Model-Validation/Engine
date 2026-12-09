@@ -35,7 +35,6 @@
 #include <ql/math/functional.hpp>
 #include <ql/quotes/derivedquote.hpp>
 #include <ql/quotes/simplequote.hpp>
-#include <ql/time/calendars/jointcalendar.hpp>
 #include <qle/indexes/fxindex.hpp>
 
 using namespace std;
@@ -43,7 +42,6 @@ using namespace QuantLib;
 
 namespace QuantExt {
 
-<<<<<<< HEAD
 FxQuoteBase::FxQuoteBase(
     Handle<Quote> quote,
     Handle<YieldTermStructure> sourceYts,
@@ -60,19 +58,10 @@ FxQuoteBase::FxQuoteBase(
       settlementConvention_(std::move(settlementConvention)),
       conversion_(conversion) {
     registerWith(quote_);
-=======
-FxRateQuote::FxRateQuote(Handle<Quote> spotQuote, const Handle<YieldTermStructure>& sourceYts,
-                         const Handle<YieldTermStructure>& targetYts, Natural fixingDays,
-                         const Calendar& fixingCalendar, const Calendar& tradingCalendar)
-    : spotQuote_(spotQuote), sourceYts_(sourceYts), targetYts_(targetYts), fixingDays_(fixingDays),
-      fixingCalendar_(fixingCalendar), tradingCalendar_(tradingCalendar) {
-    registerWith(spotQuote_);
->>>>>>> 17-development
     registerWith(sourceYts_);
     registerWith(targetYts_);
 }
 
-<<<<<<< HEAD
 Real FxQuoteBase::value() const {
     calculate();
     QL_ENSURE(value_ != Null<Real>(), "FxQuoteBase: invalid FX quote");
@@ -143,49 +132,6 @@ void FxQuoteBase::finalizeNotification() {
             notifyObservers();
     } catch (...) {
         notifyObservers();
-=======
-Real FxRateQuote::value() const {
-    QL_ENSURE(isValid(), "invalid FxRateQuote");
-    if (fixingDays_ == 0)
-        return spotQuote_->value();
-    else {
-        if (sourceYts_.empty() || targetYts_.empty())
-            return spotQuote_->value();
-        Date today = sourceYts_->referenceDate();
-        Date refValueDate = fixingCalendar_.advance(today, fixingDays_, Days);
-        Calendar cal = JointCalendar(fixingCalendar_, tradingCalendar_);
-        refValueDate = cal.adjust(refValueDate);
-        return spotQuote_->value() * targetYts_->discount(refValueDate) / sourceYts_->discount(refValueDate);
-    }
-}
-
-bool FxRateQuote::isValid() const { return !spotQuote_.empty() && spotQuote_->isValid(); }
-
-void FxRateQuote::update() { notifyObservers(); }
-
-FxSpotQuote::FxSpotQuote(Handle<Quote> todaysQuote, const Handle<YieldTermStructure>& sourceYts,
-                         const Handle<YieldTermStructure>& targetYts, Natural fixingDays,
-                         const Calendar& fixingCalendar, const Calendar& tradingCalendar)
-    : todaysQuote_(todaysQuote), sourceYts_(sourceYts), targetYts_(targetYts), fixingDays_(fixingDays),
-      fixingCalendar_(fixingCalendar), tradingCalendar_(tradingCalendar) {
-    registerWith(todaysQuote_);
-    registerWith(sourceYts_);
-    registerWith(targetYts_);
-}
-
-Real FxSpotQuote::value() const {
-    QL_ENSURE(isValid(), "invalid FxSpotQuote");
-    if (fixingDays_ == 0)
-        return todaysQuote_->value();
-    else {
-        if(sourceYts_.empty() || targetYts_.empty())
-            return todaysQuote_->value();
-        Date today = sourceYts_->referenceDate();
-        Date refValueDate = fixingCalendar_.advance(today, fixingDays_, Days);
-        Calendar cal = JointCalendar(fixingCalendar_, tradingCalendar_);
-        refValueDate = cal.adjust(refValueDate);
-        return todaysQuote_->value() / targetYts_->discount(refValueDate) * sourceYts_->discount(refValueDate);
->>>>>>> 17-development
     }
 }
 
@@ -223,18 +169,11 @@ FxSpotQuote::FxSpotQuote(
 
 FxIndex::FxIndex(const std::string& familyName, Natural fixingDays, const Currency& source, const Currency& target,
                  const Calendar& fixingCalendar, const Handle<YieldTermStructure>& sourceYts,
-<<<<<<< HEAD
                  const Handle<YieldTermStructure>& targetYts, bool fixingTriangulation,
                  ext::optional<FxSettlementConvention> settlementConvention)
     : familyName_(familyName), fixingDays_(fixingDays), sourceCurrency_(source), targetCurrency_(target),
       sourceYts_(sourceYts), targetYts_(targetYts), useQuote_(false), fixingCalendar_(fixingCalendar),
       fixingTriangulation_(fixingTriangulation), settlementConvention_(std::move(settlementConvention)) {
-=======
-                 const Handle<YieldTermStructure>& targetYts, bool fixingTriangulation, const Calendar& tradingCalendar)
-    : familyName_(familyName), fixingDays_(fixingDays), sourceCurrency_(source), targetCurrency_(target),
-      sourceYts_(sourceYts), targetYts_(targetYts), useQuote_(false), fixingCalendar_(fixingCalendar),
-      fixingTriangulation_(fixingTriangulation), tradingCalendar_(tradingCalendar) {
->>>>>>> 17-development
 
     initialise();
 }
@@ -242,18 +181,11 @@ FxIndex::FxIndex(const std::string& familyName, Natural fixingDays, const Curren
 FxIndex::FxIndex(const std::string& familyName, Natural fixingDays, const Currency& source, const Currency& target,
                  const Calendar& fixingCalendar, Handle<Quote> fxSpot,
                  const Handle<YieldTermStructure>& sourceYts, const Handle<YieldTermStructure>& targetYts,
-<<<<<<< HEAD
                  bool fixingTriangulation, ext::optional<FxSettlementConvention> settlementConvention)
     : familyName_(familyName), fixingDays_(fixingDays), sourceCurrency_(source), targetCurrency_(target),
       sourceYts_(sourceYts), targetYts_(targetYts), fxSpot_(std::move(fxSpot)), useQuote_(true),
       fixingCalendar_(fixingCalendar), fixingTriangulation_(fixingTriangulation),
       settlementConvention_(std::move(settlementConvention)) {
-=======
-                 bool fixingTriangulation, const Calendar& tradingCalendar)
-    : familyName_(familyName), fixingDays_(fixingDays), sourceCurrency_(source), targetCurrency_(target),
-      sourceYts_(sourceYts), targetYts_(targetYts), fxSpot_(fxSpot), useQuote_(true), fixingCalendar_(fixingCalendar),
-      fixingTriangulation_(fixingTriangulation), tradingCalendar_(tradingCalendar) {
->>>>>>> 17-development
 
     initialise();
 }
@@ -273,7 +205,6 @@ std::tuple<Date, Date, Real> FxIndex::refAndSpot() const {
     QL_REQUIRE(!sourceYts_.empty(), "FxIndex::refAndSpot(): null source yield curve for " << name());
     QL_REQUIRE(!targetYts_.empty(), "FxIndex::refAndSpot(): null target yield curve for " << name());
 
-<<<<<<< HEAD
     // We base the forecast always on the exchange rate and not on today's fixing.
     Real rate;
     if (!useQuote_) {
@@ -281,13 +212,6 @@ std::tuple<Date, Date, Real> FxIndex::refAndSpot() const {
     } else {
         QL_REQUIRE(!fxSpot_.empty(), "FxIndex::forecastFixing(): fx quote required for " << name());
         rate = fxSpot_->value();
-=======
-            // adjust for spot
-            fxRate_ = Handle<Quote>(
-                QuantLib::ext::make_shared<FxRateQuote>(tmpQuote, sourceYts_, targetYts_, fixingDays_, fixingCalendar_, tradingCalendar_));
-        }
-        quote = fxRate_;
->>>>>>> 17-development
     }
 
     // We (arbitrarily) use the source yield curve's reference date as the anchor date.
@@ -304,8 +228,13 @@ std::tuple<Date, Date, Real> FxIndex::refAndSpot() const {
     if (settlementConvention_) {
         spotDate = QuantExt::spotDate(*settlementConvention_, refDate);
     } else {
+        // Not adjusting refDate by the fixing calendar before advancing as of 2025-09-17 because it breaks pricing
+        // for e.g. USD-EGP on the study date 2025-09-12 (a Friday). Because Friday's are weekends in Islamic
+        // calendars, the adjust-call means it's first shifted to Monday, then bumped by the two spot days. This
+        // results in incorrect spot discounting.
+        // spotDate = fixingCal.advance(fixingCal.adjust(refDate), fixingDays_, Days);
         Calendar fixingCal = fixingCalendar();
-        spotDate = fixingCal.advance(fixingCal.adjust(refDate), fixingDays_, Days);
+        spotDate = fixingCal.advance(refDate, fixingDays_, Days);
     }
 
     return { refDate, spotDate, rate };
@@ -397,29 +326,9 @@ Real FxIndex::forecastFixing(const Date& fixingDate) const {
         fixingValueDate = valueDate(fixingDate);
     }
 
-<<<<<<< HEAD
     QL_REQUIRE(fixingValueDate >= spotDate, "value date for requested fixing as of " << fixingDate << " ("
         << fixingValueDate << ") must be greater than or equal to today's fixing value date ("
         << spotDate << ") for " << name());
-=======
-    // the exchange rate is interpreted as the spot rate w.r.t. the index's
-    // settlement date
-    // Undoing the fixingCalendar().adjust(...) call below as of 2025-09-17 because it breaks pricing for e.g.
-    // USD-EGP on the study date 2025-09-12 (a Friday). Because Friday's are weekends in Islamic calendars,
-    // this adjust-call means it's first shifted to Monday, then bumped by the two spot days. This results in
-    // incorrect spot discounting.
-    // Date refValueDate = valueDate(fixingCalendar().adjust(sourceYts_->referenceDate()));
-    Date refValueDate = valueDate(sourceYts_->referenceDate());
-
-    // the fixing is obeying the settlement delay as well
-    Date fixingValueDate = valueDate(fixingDate);
-
-    // we can assume fixingValueDate >= valueDate
-    QL_REQUIRE(fixingValueDate >= refValueDate, "value date for requested fixing as of "
-                                                    << fixingDate << " (" << fixingValueDate
-                                                    << ") must be greater or equal to today's fixing value date ("
-                                                    << refValueDate << ") for " << name());
->>>>>>> 17-development
 
     // compute the forecast applying the usual no arbitrage principle
     Real forward = rate * sourceYts_->discount(fixingValueDate) * targetYts_->discount(spotDate) /
@@ -451,7 +360,6 @@ void FxIndex::update() {
 }
 
 Date FxIndex::fixingDate(const Date& valueDate) const {
-<<<<<<< HEAD
     // Not really a sensible method for an FX index. Effectively asking, given a spot date, what date generated this 
     // spot date. You can have multiple dates that generate the same spot date. For example, EUR/USD on 17 Jun 2026 
     // and 18 Jun 2026 both have 22 Jun 2026 as the spot date.
@@ -460,8 +368,8 @@ Date FxIndex::fixingDate(const Date& valueDate) const {
     // Using the new logic, when `settlementConvention_` is provided, we return the first date prior to `valueDate` 
     // that is a valid FX index fixing date such that it generates a spot date equal to `valueDate`.
 
-    // Just use the old logic for now.
-    return fixingCalendar().advance(valueDate, -static_cast<Integer>(fixingDays_), Days);
+    // Just use the old logic for now. Preceding so that a zero fixing days index rolls back to a valid fixing date.
+    return fixingCalendar().advance(valueDate, -static_cast<Integer>(fixingDays_), Days, Preceding);
 
     // New logic below breaks e.g. EUR/USD, valueDate = 19 Feb 2031.
     // if (!settlementConvention_) {
@@ -480,8 +388,9 @@ Date FxIndex::fixingDate(const Date& valueDate) const {
 }
 
 Date FxIndex::valueDate(const Date& fixingDate) const {
-    QL_REQUIRE(isValidFixingDate(fixingDate), "FxIndex::valueDate(): " << fixingDate << " is not a valid fixing "
-        "date for " << name() << " with fixing calendar " << fixingCalendar().name());
+    // Safety check disabled for the time being, see 17-development commit d271e3b334.
+    /* QL_REQUIRE(isValidFixingDate(fixingDate), "FxIndex::valueDate(): " << fixingDate << " is not a valid fixing "
+        "date for " << name() << " with fixing calendar " << fixingCalendar().name()); */
 
     // Using the old logic, when `settlementConvention_` is not provided, the fixing calendar and fixing days is used 
     // to generate a spot date. Similar to previous comments above, this is not ideal. What we want is for the index's 
@@ -590,18 +499,6 @@ ext::optional<Real> FxIndex::triangulatedFixing(const Date& fixingDate) const {
     }
 
     return ext::nullopt;
-=======
-    Date fixingDate = fixingCalendar().advance(valueDate, -static_cast<Integer>(fixingDays_), Days, Preceding);
-    return fixingDate;
-}
-
-Date FxIndex::valueDate(const Date& fixingDate) const {
-    /* QL_REQUIRE(isValidFixingDate(fixingDate),
-               "FxIndex::valueDate(): " << fixingDate << " is not a valid fixing date for " << name()
-                                        << " (calendar is " << fixingCalendar().name() << ")");*/
-    Calendar cal = JointCalendar(fixingCalendar_, tradingCalendar_);
-    return cal.adjust(fixingCalendar().advance(fixingDate, fixingDays_, Days));
->>>>>>> 17-development
 }
 
 Real FxIndex::pastFixing(const Date& fixingDate) const {

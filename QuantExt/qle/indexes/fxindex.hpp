@@ -43,7 +43,6 @@
 #include <ql/handle.hpp>
 #include <ql/termstructures/yieldtermstructure.hpp>
 #include <ql/time/calendar.hpp>
-#include <ql/time/calendars/nullcalendar.hpp>
 #include <qle/indexes/eqfxindexbase.hpp>
 #include <qle/time/fxdategeneration.hpp>
 
@@ -56,13 +55,6 @@ using namespace QuantLib;
  */
 class FxQuoteBase : public Quote, public Observer, public NotificationFinalizer {
 public:
-<<<<<<< HEAD
-=======
-    //! if sourceYts, targetYts are not given, the non-discounted spot quote will be returned as a fallback
-    FxRateQuote(Handle<Quote> spotQuote, const Handle<YieldTermStructure>& sourceYts,
-                const Handle<YieldTermStructure>& targetYts, Natural fixingDays, const Calendar& fixingCalendar,
-                const Calendar& tradingCalendar);
->>>>>>> 17-development
     //! \name Quote interface
     //@{
     Real value() const override;
@@ -101,13 +93,9 @@ private:
     Handle<YieldTermStructure> sourceYts_;
     Handle<YieldTermStructure> targetYts_;
     Natural fixingDays_;
-<<<<<<< HEAD
     Calendar fixingCalendar_;
     ext::optional<FxSettlementConvention> settlementConvention_;
     Conversion conversion_;
-=======
-    Calendar fixingCalendar_, tradingCalendar_;
->>>>>>> 17-development
 };
 
 /*!
@@ -119,7 +107,6 @@ private:
  */
 class FxRateQuote : public FxQuoteBase {
 public:
-<<<<<<< HEAD
     /*! Constructor taking a spot FX quote and term structures in order to return an FX quote for settlement today.
         
         \param spotQuote The spot FX quote giving the number of units of target currency per unit of source currency 
@@ -138,25 +125,6 @@ public:
         Natural fixingDays,
         Calendar fixingCalendar,
         ext::optional<FxSettlementConvention> settlementConvention = ext::nullopt);
-=======
-    FxSpotQuote(Handle<Quote> todaysQuote, const Handle<YieldTermStructure>& sourceYts,
-                const Handle<YieldTermStructure>& targetYts, Natural fixingDays, const Calendar& fixingCalendar,
-                const Calendar& tradingCalendar);
-    //! \name Quote interface
-    //@{
-    Real value() const override;
-    bool isValid() const override;
-    //@}
-    //! \name Observer interface
-    //@{
-    void update() override;
-    //@}
-private:
-    const Handle<Quote> todaysQuote_;
-    const Handle<YieldTermStructure> sourceYts_, targetYts_;
-    Natural fixingDays_;
-    Calendar fixingCalendar_, tradingCalendar_;
->>>>>>> 17-development
 };
 
 class FxSpotQuote : public FxQuoteBase {
@@ -197,7 +165,6 @@ public:
  */
 class FxIndex : public EqFxIndexBase {
 public:
-<<<<<<< HEAD
     /*! FxIndex constructor that does not take an FX spot quote.
 
         The FX rate when needed is lookup up internally using the `ExchangeRateManager`.
@@ -256,24 +223,6 @@ public:
         bool fixingTriangulation = true,
         ext::optional<FxSettlementConvention> settlementConvention = ext::nullopt);
 
-=======
-    /*! familyName may be e.g. ECB
-        fixingDays determine the spot date of the currency pair
-        source is the asset or foreign currency
-        target is the numeraire or domestic currency
-        fixingCalendar is the calendar defining good days for the pair
-        this class uses the exchange rate manager to retrieve spot values
-        fxSpot is the fx rate settled at today + fixingDays */
-    FxIndex(const std::string& familyName, Natural fixingDays, const Currency& source, const Currency& target,
-            const Calendar& fixingCalendar, const Handle<YieldTermStructure>& sourceYts = Handle<YieldTermStructure>(),
-            const Handle<YieldTermStructure>& targetYts = Handle<YieldTermStructure>(),
-            bool fixingTriangulation = false, const Calendar& tradingCalendar = NullCalendar());
-    FxIndex(const std::string& familyName, Natural fixingDays, const Currency& source, const Currency& target,
-            const Calendar& fixingCalendar, const Handle<Quote> fxSpot,
-            const Handle<YieldTermStructure>& sourceYts = Handle<YieldTermStructure>(),
-            const Handle<YieldTermStructure>& targetYts = Handle<YieldTermStructure>(),
-            bool fixingTriangulation = true, const Calendar& tradingCalendar = NullCalendar());
->>>>>>> 17-development
     //! \name Index interface
     //@{
     std::string name() const override;
@@ -296,18 +245,10 @@ public:
     const Currency& targetCurrency() const { return targetCurrency_; }
     const Handle<YieldTermStructure>& sourceCurve() const { return sourceYts_; }
     const Handle<YieldTermStructure>& targetCurve() const { return targetYts_; }
-<<<<<<< HEAD
     //! `fxQuote` returns quote for immediate settlement by default, otherwise for spot settlement.
     const Handle<Quote>& fxQuote(bool withSettlementLag = false) const;
     bool useQuote() const { return useQuote_; }
     const ext::optional<FxSettlementConvention>& settlementConvention() const { return settlementConvention_; }
-=======
-    Calendar tradingCalendar() const { return tradingCalendar_; }
-
-    //! fxQuote returns instantaneous Quote by default, otherwise settlement after fixingDays
-    const Handle<Quote> fxQuote(bool withSettlementLag = false) const;
-    const bool useQuote() const { return useQuote_; }
->>>>>>> 17-development
     //@}
 
     /*! \name Date calculations */
@@ -344,11 +285,7 @@ protected:
 private:
     Calendar fixingCalendar_;
     bool fixingTriangulation_;
-<<<<<<< HEAD
     ext::optional<FxSettlementConvention> settlementConvention_;
-=======
-    Calendar tradingCalendar_;
->>>>>>> 17-development
 
     void initialise();
 

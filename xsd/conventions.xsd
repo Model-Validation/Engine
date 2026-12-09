@@ -238,11 +238,7 @@
       <xs:element type="bool" name="SpotRelative" minOccurs="0" maxOccurs="1"/>
       <xs:element type="bool" name="EOM" minOccurs="0"/>
       <xs:element type="businessDayConvention" name="Convention" minOccurs="0"/>
-<<<<<<< HEAD
       <xs:element type="fxSettlementDataType" name="SettlementData" minOccurs="0" maxOccurs="1"/>
-=======
-      <xs:element type="xs:string" name="TradingCalendar" minOccurs="0" maxOccurs="1"/>
->>>>>>> 17-development
     </xs:all>
   </xs:complexType>
 

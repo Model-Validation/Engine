@@ -93,8 +93,7 @@ void FxForward::build(const QuantLib::ext::shared_ptr<EngineFactory>& engineFact
             Natural conventionalLag = 0;
             Calendar conventionalCalendar = NullCalendar();
             BusinessDayConvention conventionalBdc = Unadjusted;
-            Calendar _; // Discard the final trading calendar arg // TODO Correct or not?
-            std::tie(conventionalLag, conventionalCalendar, conventionalBdc, _) =
+            std::tie(conventionalLag, conventionalCalendar, conventionalBdc) =
                 getFxIndexConventions(fxIndex_.empty() ? boughtCurrency_ + soldCurrency_ : fxIndex_);
             PaymentLag paymentLag;
             if (payLag_.empty())

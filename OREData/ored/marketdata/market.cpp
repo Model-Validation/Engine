@@ -221,24 +221,18 @@ QuantLib::Handle<QuantExt::FxIndex> Market::fxIndex(const string& fxIndex, const
             // spot is always zero here as we use the fxRates, which give rate today
             Natural spotDays = 0;
             Calendar calendar = NullCalendar();
-            Calendar tradingCalendar = NullCalendar();
 
             if (source != target) {
                 try {
-<<<<<<< HEAD
                     auto fxConv = getFxConvention(fxIndex);
                     calendar = fxConv->advanceCalendar();
-=======
-                    auto [sDays, cal, _, tradingCal] = getFxIndexConventions(fxIndex);
-                    calendar = cal;
->>>>>>> 17-development
                 } catch (...) {
                     WLOG("Market::fxIndex cannot find conventions for " << fxIndex);
                 }
             }
             fxInd = Handle<QuantExt::FxIndex>(QuantLib::ext::make_shared<QuantExt::FxIndex>(
                 fxIndexBase->familyName(), spotDays, fxIndexBase->sourceCurrency(), fxIndexBase->targetCurrency(),
-                calendar, spot, sorTS, tarTS, true, tradingCalendar));
+                calendar, spot, sorTS, tarTS));
             // add it to the cache
             fxIndicesCache_[make_pair(configuration, index)] = fxInd;
         } else {
