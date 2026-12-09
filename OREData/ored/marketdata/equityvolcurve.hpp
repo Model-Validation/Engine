@@ -41,6 +41,7 @@ class VolatilityCurveConfig;
 class VolatilityStrikeSurfaceConfig;
 class VolatilityMoneynessSurfaceConfig;
 class VolatilityDeltaSurfaceConfig;
+class VolatilitySviSurfaceConfig;
 class ProxyVolatilityConfig;
 using ore::data::CurveConfigurations;
 using QuantLib::BlackVolTermStructure;

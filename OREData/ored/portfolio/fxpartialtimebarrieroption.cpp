@@ -20,8 +20,11 @@
 #include <ored/portfolio/builders/fxpartialtimebarrieroption.hpp>
 #include <ored/portfolio/enginefactory.hpp>
 #include <ored/portfolio/fxpartialtimebarrieroption.hpp>
+#include <ored/utilities/currencyparser.hpp>
+#include <ored/utilities/dateparsers.hpp>
 #include <ored/utilities/indexparser.hpp>
-#include <ored/utilities/parsers.hpp>
+#include <ored/utilities/instrumentparsers.hpp>
+#include <ored/utilities/log.hpp>
 #include <ql/errors.hpp>
 #include <ql/exercise.hpp>
 #include <ql/instruments/compositeinstrument.hpp>
@@ -179,15 +182,12 @@ void FxPartialTimeBarrierOption::build(const QuantLib::ext::shared_ptr<EngineFac
     Real bsInd = (positionType == QuantLib::Position::Long ? 1.0 : -1.0);
     Real mult = boughtAmount_ * bsInd;
 
-    std::vector<QuantLib::ext::shared_ptr<Instrument>> additionalInstruments;
-    std::vector<Real> additionalMultipliers;
     string discountCurve = envelope().additionalField("discount_curve", false, std::string());
+    instrument_ =
+        QuantLib::ext::shared_ptr<InstrumentWrapper>(new VanillaInstrument(ptBarrier, soldCurrency_, discountCurve, mult));
     Date lastPremiumDate =
-        addPremiums(additionalInstruments, additionalMultipliers, mult, option_.premiumData(), bsInd, soldCcy,
-                    discountCurve, engineFactory, ptBarrierBuilder->configuration(MarketContext::pricing));
-
-    instrument_ = QuantLib::ext::shared_ptr<InstrumentWrapper>(
-        new VanillaInstrument(ptBarrier, mult, additionalInstruments, additionalMultipliers));
+        instrument_->addPremiums(mult, option_.premiumData(), bsInd, soldCcy, discountCurve, engineFactory,
+                                 ptBarrierBuilder->configuration(MarketContext::pricing));
 
     npvCurrency_ = soldCurrency_; // sold is the domestic
     notional_ = soldAmount_;
